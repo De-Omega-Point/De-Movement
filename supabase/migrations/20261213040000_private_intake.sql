@@ -9,7 +9,7 @@ create table public.dm_intakes (
  notified_at timestamptz,
  check ((submitted_at is null and answers is null and consent_version is null)
  or (submitted_at is not null and submitted_at<expires_at and answers is not null
- and jsonb_typeof(answers)='object' and answers @> '{"consent":true}' and consent_version is not distinct from 'v1'))
+ and jsonb_typeof(answers)='object' and answers @> '{"consent":true}' and consent_version is not distinct from 'email-v2'))
 );
 create index dm_intakes_inbox on public.dm_intakes(coach_id,submitted_at desc);
 alter table public.dm_intakes enable row level security;
@@ -22,13 +22,13 @@ create policy coach_inbox on public.dm_intakes for select to authenticated
  using(coach_id=(select auth.uid()) and (select private.dm_account_active()) and (select private.dm_current_role())='coach');
 
 -- The edge function supplies only a digest. Never use the raw invitation in a query URL.
-create function public.dm_receive_intake(digest_hex text, response_body jsonb)
+create function public.dm_receive_intake(digest_hex text, response_body jsonb, expected_coach uuid)
 returns table(reference_id uuid,owner_id uuid)
 language sql security invoker set search_path='' as $$
- update public.dm_intakes i set answers=response_body, submitted_at=now(),consent_version='v1'
- where i.token_hash=digest_hex and i.submitted_at is null and i.expires_at>now()
+ update public.dm_intakes i set answers=response_body, submitted_at=now(),consent_version='email-v2'
+ where i.coach_id=expected_coach and i.token_hash=digest_hex and i.submitted_at is null and i.expires_at>now()
  and exists(select 1 from public.profiles p where p.id=i.coach_id and p.role='coach' and p.account_status='active')
  returning i.id,i.coach_id
 $$;
-revoke all on function public.dm_receive_intake(text,jsonb) from public,anon,authenticated;
-grant execute on function public.dm_receive_intake(text,jsonb) to service_role;
+revoke all on function public.dm_receive_intake(text,jsonb,uuid) from public,anon,authenticated;
+grant execute on function public.dm_receive_intake(text,jsonb,uuid) to service_role;

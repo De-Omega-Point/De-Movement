@@ -1,3 +1,4 @@
+import { formatIntake } from "./email.js";
 import { valid } from "./questions.js";
 const env = (k: string) => Deno.env.get(k) || "";
 const origin = env("INTAKE_ORIGIN");
@@ -22,19 +23,16 @@ async function db(path: string, body: unknown, method = "POST") {
     signal: AbortSignal.timeout(7000),
   });
 }
-async function alertCoach(id: string, owner: string) {
+async function alertCoach(
+  id: string,
+  owner: string,
+  answers: Record<string, unknown>,
+) {
   if (
     owner !== env("INTAKE_COACH_ID") ||
     !env("RESEND_API_KEY") ||
     !env("INTAKE_TO") ||
     !env("INTAKE_FROM")
-  )
-    return;
-  const url = new URL(env("INTAKE_COACH_URL"));
-  if (
-    url.protocol !== "https:" ||
-    url.origin !== origin ||
-    !url.pathname.endsWith("/coach.html")
   )
     return;
   const sent = await fetch("https://api.resend.com/emails", {
@@ -48,8 +46,7 @@ async function alertCoach(id: string, owner: string) {
     body: JSON.stringify({
       from: env("INTAKE_FROM"),
       to: [env("INTAKE_TO")],
-      subject: "De-Movement | New intake received",
-      text: "Reference " + id + "\nSign in to review: " + url.href,
+      ...formatIntake(id, answers),
     }),
   });
   if (sent.ok)
@@ -67,12 +64,20 @@ Deno.serve(async (req: Request) => {
     req.headers.get("content-type") !== "application/json"
   )
     return reply(400);
+  if (
+    !env("INTAKE_COACH_ID") ||
+    !env("INTAKE_FROM") ||
+    !env("INTAKE_TO") ||
+    !env("RESEND_API_KEY")
+  )
+    return reply(503);
   const length = Number(req.headers.get("content-length"));
   if (!length || length > 24000) return reply(413);
   const payload = await req.json().catch(() => null);
   if (
     typeof payload?.token !== "string" ||
     !/^[a-f0-9]{64}$/.test(payload.token) ||
+    payload.notice !== "email-v2" ||
     !valid(payload.answers)
   )
     return reply(400);
@@ -87,12 +92,13 @@ Deno.serve(async (req: Request) => {
     const result = await db("rpc/dm_receive_intake", {
       digest_hex,
       response_body: payload.answers,
+      expected_coach: env("INTAKE_COACH_ID"),
     });
     if (!result.ok) return reply(503);
     const [row] = await result.json();
     if (!row) return reply(410);
     try {
-      await alertCoach(row.reference_id, row.owner_id);
+      await alertCoach(row.reference_id, row.owner_id, payload.answers);
     } catch {
       /* Inbox stays authoritative. */
     }

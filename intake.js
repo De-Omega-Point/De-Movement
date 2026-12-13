@@ -38,7 +38,7 @@ function draw() {
   bar.value = step + 1;
   $("h1").textContent = title;
   $("#intro").textContent = [
-    "What would make a difference to your day? Allow about five minutes. This form is for adults. Your inviting coach will use your answers to plan your sessions. Nothing is submitted until the last step. Refreshing clears your answers.",
+    "What would make a difference to your day? Allow about five minutes. This form is for adults. Your completed form will be emailed to Sammie at De-Movement and stored in the coaching portal to plan your sessions. You can discuss health details privately instead. Nothing is submitted until the last step. Refreshing clears your answers.",
     "This is for planning only. We’ll review safety together before exercise. Choose “Discuss privately” to keep details offline. Please leave out medication names and medical records.",
     "Tell us about your usual day. You don’t need to try any movements now.",
     "A typical week is enough. There’s no fitness test here.",
@@ -87,7 +87,7 @@ function draw() {
   if (step === 6)
     box.insertAdjacentHTML(
       "beforeend",
-      '<label class="option"><input name="consent" type="checkbox" required>I’m 18 or older and consent to De-Movement storing my answers, including any health information, in Supabase for my inviting coach to review and customise my plan. I can contact my coach to request access, correction or deletion.</label>',
+      '<label class="option"><input name="consent" type="checkbox" required>I’m 18 or older and consent to De-Movement storing my answers, including any health information, in Supabase and emailing my completed form via Resend to Sammie at De-Movement for coaching. Email carries privacy risks. I can discuss sensitive details privately instead. I can contact my coach to request access, correction or deletion.</label>',
     );
   back.hidden = !step;
   next.textContent = step === 6 ? "Send to coach" : "Continue";
@@ -130,7 +130,7 @@ form.onsubmit = async (e) => {
         apikey: cfg.supabaseAnonKey,
         "content-type": "application/json",
       },
-      body: JSON.stringify({ token, answers }),
+      body: JSON.stringify({ token, answers, notice: "email-v2" }),
       signal: AbortSignal.timeout(22000),
     });
     if (!res.ok || !(await res.json()).saved) throw Error();

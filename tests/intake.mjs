@@ -43,7 +43,11 @@ globalThis.fetch = async (url, opts) => {
 };
 await import("../supabase/functions/intake/index.ts");
 const send = async (a) => {
-  const body = JSON.stringify({ token: "a".repeat(64), answers: a });
+  const body = JSON.stringify({
+    token: "a".repeat(64),
+    answers: a,
+    notice: "email-v2",
+  });
   return (
     await handle(
       new Request("https://example.org", {
@@ -61,13 +65,23 @@ const send = async (a) => {
 assert.equal(await send({}), 400);
 assert.equal(await send(answers), 201);
 assert.equal(requests.length, 3);
-assert.deepEqual(requests[1].body, {
-  from: settings.INTAKE_FROM,
-  to: [settings.INTAKE_TO],
-  subject: "De-Movement | New intake received",
-  text: "Reference ref\nSign in to review: https://example.org/coach.html",
-});
+const mail = requests[1].body;
+assert.deepEqual(mail.to, [settings.INTAKE_TO]);
+assert.equal(mail.html.match(/background:#deedda/g).length, 7);
+assert(mail.html.includes("☑ Strength"));
+assert(mail.text.includes("[x] Home"));
+assert(!mail.subject.includes(answers.name));
+assert(!mail.html.includes("What adjustments"));
+assert(!mail.html.includes("a".repeat(64)));
+assert.equal(
+  await send({ ...answers, health: "Yes", limits: "<img src=x>\nA & B" }),
+  201,
+);
+assert(requests[4].body.html.includes("&lt;img src=x&gt;<br>A &amp; B"));
+assert(!requests[4].body.html.includes("<img"));
 settings.INTAKE_COACH_ID = "different";
 assert.equal(await send(answers), 201);
-assert.equal(requests.length, 4);
-console.log("Intake validation and simulated alert isolation passed");
+assert.equal(requests.length, 7);
+console.log(
+  "Form validation, email layout, HTML escaping and recipient isolation passed",
+);
