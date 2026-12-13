@@ -3,6 +3,12 @@
  <div class="brandbar"><a class="brand" href="index.html"><i></i><span><b>DE-MOVEMENT</b><small>A De-Omega-Point movement system</small></span></a><div class="actions"><span class="role-chip">Coach</span><a class="btn" href="account.html">Account</a></div></div>
  <div class="top"><div><p class="eyebrow">COACH PORTAL</p><h1>Guide capability, not just compliance.</h1><p class="lead">See the evidence your assigned Movers choose to sync, then make the coaching decision yourself.</p></div><button class="btn primary" id="invite-toggle">+ Invite Mover</button></div>
  <section id="invite-card" class="card" hidden style="margin-bottom:12px"><div class="formgrid"><label class="field">Mover name<input id="invite-name" maxlength="100"></label><label class="field">Email<input id="invite-email" type="email"></label></div><div class="auth-actions"><button class="btn primary" id="create-invite">Create 7-day invite</button><button class="btn" id="invite-close">Close</button></div><div id="invite-result"></div></section>
+ <details class="card" hidden id="intakes" style="margin-bottom:18px">
+ <summary style="cursor:pointer">Private client intakes</summary>
+ <p>Use a new link for each adult. Confirm their identity before using answers. Anyone with the link can submit once.</p>
+ <div class="actions"><button class="btn primary" id="issue">Create private link</button><button class="btn" id="reload-intakes">Check inbox</button></div>
+ <p role="status"></p><input hidden readonly aria-label="Private invitation link" style="width:100%">
+ <section aria-live="polite"></section></details>
  <div id="coach-root"></div>
  <div class="footer"><span>Coach access is assignment-scoped.</span><span>Phase 8 intelligence proposes. The Coach decides.</span></div>
 </main>

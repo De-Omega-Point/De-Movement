@@ -25,6 +25,8 @@ const me=await B.me();if(me?.account_status==='suspended'){location.replace('acc
 if(me?.role==='administrator'){location.replace('administrator.html');return}
 if(me?.role!=='coach'){location.replace('account.html');return}
 
+import('./coach-intake.js').then(module=>module.startInbox(B.client)).catch(()=>console.warn('Intake module unavailable'));
+
 async function refresh(preferQueue=false){
  relationships=await B.coachRelationships();
  rosterEvidence=await B.coachRosterEvidence();
